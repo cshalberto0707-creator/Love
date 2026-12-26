@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>나랑 데이트 할래?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffe8ee; --card:#ffffff; --ink:#3b1f2b; --muted:#8a5a6a;
+  --accent:#e8365d; --on-accent:#ffffff; --no-bg:#f1e4e9; --shadow:rgba(232,54,93,.18);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1d1217; --card:#2a1b22; --ink:#ffe9ef; --muted:#c9a1af;
+    --accent:#ff5c82; --on-accent:#2a0d16; --no-bg:#3d2a33; --shadow:rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1d1217; --card:#2a1b22; --ink:#ffe9ef; --muted:#c9a1af;
+  --accent:#ff5c82; --on-accent:#2a0d16; --no-bg:#3d2a33; --shadow:rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  display:grid;place-items:center;
+}
+.card{
+  width:calc(100% - 40px);max-width:420px;max-height:calc(100% - 32px);overflow-y:auto;padding:36px 24px 32px;text-align:center;
+  background:var(--card);border-radius:32px;box-shadow:0 18px 50px var(--shadow);
+}
+.emoji{font-size:56px;line-height:1}
+h1{margin:14px 0 6px;font-size:clamp(30px,9vw,40px);font-weight:400;line-height:1.2}
+.hint{margin:0 0 26px;min-height:1.6em;color:var(--muted);font-size:17px}
+.row{display:flex;justify-content:center;align-items:center;gap:16px}
+button{
+  font:inherit;font-size:21px;border:0;border-radius:999px;padding:14px 30px;cursor:pointer;
+  white-space:nowrap;
+}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.yes{
+  background:var(--accent);color:var(--on-accent);
+  transform:scale(var(--s,1));transition:transform .25s ease;
+}
+.slot{display:inline-block}
+.no{
+  background:var(--no-bg);color:var(--ink);touch-action:none;
+  transition:left .28s cubic-bezier(.2,.9,.3,1.2),top .28s cubic-bezier(.2,.9,.3,1.2);
+}
+.done[hidden]{display:none}
+.done h2{margin:14px 0 8px;font-size:clamp(30px,9vw,38px);font-weight:400}
+.done p{margin:0;color:var(--muted);font-size:18px}
+.done:focus{outline:none}
+.step h2{margin:14px 0 18px;font-size:clamp(26px,7.5vw,32px);font-weight:400;line-height:1.35}
+.step h2:focus{outline:none}
+.group{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px}
+.chip{font-size:17px;padding:10px 16px;background:var(--no-bg);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.go{background:var(--accent);color:var(--on-accent);margin-top:6px}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.paper{background:var(--bg);border-radius:18px;padding:22px 20px;text-align:left;line-height:1.85;font-size:18px}
+.paper p{margin:0 0 14px}
+.paper .to{font-size:20px}
+.paper .from{text-align:right;margin:6px 0 0}
+.plan{margin:0 0 16px;color:var(--accent);font-size:19px}
+.cal{margin:0 0 16px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-head strong{font-weight:400;font-size:21px}
+.cal-nav{width:42px;height:42px;padding:0;font-size:24px;line-height:1;background:var(--no-bg);color:var(--ink);border-radius:50%}
+.cal-nav:disabled{opacity:.3;cursor:not-allowed}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{color:var(--muted);font-size:14px;padding:4px 0}
+.cal-day{padding:0;height:42px;font-size:17px;background:transparent;color:var(--ink);border-radius:50%}
+.cal-day:disabled{opacity:.28;cursor:not-allowed}
+.cal-day.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cal-day[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.heart{position:absolute;bottom:-50px;animation:rise linear infinite}
+@keyframes rise{
+  0%{transform:translateY(0) rotate(-8deg);opacity:0}
+  10%{opacity:1}
+  100%{transform:translateY(-115vh) rotate(12deg);opacity:0}
+}
+@media (prefers-reduced-motion: reduce){
+  .heart{animation:none;bottom:auto;top:20%;opacity:.8}
+  .yes,.no{transition:none}
+}
+/* 편지지 느낌 디자인 */
+body{background:radial-gradient(color-mix(in srgb,var(--accent) 18%,transparent) 2px,transparent 2.5px) 0 0/28px 28px,var(--bg)}
+.card{position:relative;padding-top:44px;border:2px solid color-mix(in srgb,var(--accent) 25%,transparent)}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:12px;background:repeating-linear-gradient(-45deg,var(--accent) 0 14px,transparent 14px 22px,#6c8fe0 22px 36px,transparent 36px 44px)}
+#ask .emoji{width:104px;height:104px;margin:0 auto 8px;display:grid;place-items:center;border-radius:50%;background:var(--bg)}
+.yes,.go{box-shadow:0 5px 0 color-mix(in srgb,var(--accent) 60%,#000)}
+.go{width:100%}
+.go:disabled{box-shadow:none}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:12px}
+.tabs .chip{font-size:16px;padding:8px 14px}
+.foodgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.foodgrid[hidden]{display:none}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:18px;font-size:15px;white-space:normal;word-break:keep-all;background:var(--bg);color:var(--ink);border:2px solid transparent}
+.tile span{font-size:30px;line-height:1}
+.tile[aria-pressed="true"]{border-color:var(--accent);background:var(--no-bg)}
+.custom{width:100%;font:inherit;font-size:17px;padding:13px 16px;margin-bottom:16px;border-radius:14px;border:2px dashed var(--muted);background:transparent;color:var(--ink);text-align:center}
+.custom:focus{outline:3px solid var(--accent)}
+.paper{font-family:"Gaegu","Jua",cursive;font-size:21px;line-height:34px;border-radius:8px;margin-bottom:20px;background:repeating-linear-gradient(transparent 0 33px,color-mix(in srgb,var(--accent) 22%,transparent) 33px 34px) 0 22px,var(--bg)}
+.paper p{margin:0 0 34px;word-break:keep-all}
+.paper .to{font-size:25px}
+.paper .from{margin:0}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <div id="ask">
+    <div class="emoji" aria-hidden="true">💌</div>
+    <h1>나랑 데이트 할래?</h1>
+    <p class="hint" id="hint" aria-live="polite"></p>
+    <div class="row">
+      <button class="yes" id="yes" type="button">좋아요 ♡</button>
+      <span class="slot" id="slot"><button class="no" id="no" type="button">아니요</button></span>
+    </div>
+  </div>
+  <div class="step" id="when" hidden>
+    <div class="emoji" aria-hidden="true">📅</div>
+    <h2>좋아, 약속!<br>언제 볼까?</h2>
+    <div class="cal" id="cal"></div>
+    <div class="group" id="times" role="group" aria-label="시간대"></div>
+    <button class="go" id="whenNext" type="button" disabled>다음</button>
+  </div>
+  <div class="step" id="food" hidden>
+    <div class="emoji" aria-hidden="true">🍽️</div>
+    <h2>뭐 먹고 싶어?</h2>
+    <div class="tabs" id="tabs" role="group" aria-label="음식 종류"></div>
+    <div id="foods"></div>
+    <input class="custom" id="custom" type="text" maxlength="30" placeholder="먹고 싶은 거 직접 쓰기" aria-label="먹고 싶은 음식 직접 쓰기">
+    <button class="go" id="foodNext" type="button" disabled>이걸로 할래</button>
+  </div>
+  <div class="step" id="letter" hidden>
+    <div class="emoji" aria-hidden="true">💌</div>
+    <h2>편지가 도착했어요</h2>
+    <p class="plan" id="plan"></p>
+    <div class="paper" id="paper"></div>
+    <button class="go" id="copyPlan" type="button">약속 복사하기</button>
+  </div>
+</main>
+<div class="hearts" id="hearts" aria-hidden="true"></div>
+
+<script>
+(function(){
+  var yes=document.getElementById('yes'), no=document.getElementById('no'),
+      slot=document.getElementById('slot'), hint=document.getElementById('hint'),
+      ask=document.getElementById('ask'), done=document.getElementById('done'),
+      hearts=document.getElementById('hearts');
+  var lines=["어? 어디 가는 거야?","그건 못 누르지~","다시 생각해봐 💭","좋아요가 더 예쁘지 않아?","잡을 수 있으면 잡아봐 😏","그 버튼은 누를 수 없어"];
+  var dodges=0, floating=false;
+
+  function prepare(){
+    if(floating) return;
+    var r=no.getBoundingClientRect();
+    slot.style.width=r.width+'px';
+    slot.style.height=r.height+'px';
+    no.style.position='fixed';
+    no.style.left=r.left+'px';
+    no.style.top=r.top+'px';
+    no.style.zIndex='5';
+    floating=true;
+    no.getBoundingClientRect();
+  }
+
+  function overlapsYes(x,y,w,h){
+    var r=yes.getBoundingClientRect(), m=16;
+    return x<r.right+m && x+w>r.left-m && y<r.bottom+m && y+h>r.top-m;
+  }
+
+  function dodge(px,py){
+    prepare();
+    var w=no.offsetWidth, h=no.offsetHeight, pad=12,
+        vw=window.innerWidth, vh=window.innerHeight,
+        best=null, bestD=-1;
+    for(var i=0;i<60;i++){
+      var x=pad+Math.random()*Math.max(1,vw-w-2*pad);
+      var y=pad+Math.random()*Math.max(1,vh-h-2*pad);
+      if(overlapsYes(x,y,w,h)) continue;
+      var d=(px==null)?1000:Math.hypot(x+w/2-px,y+h/2-py);
+      if(d>bestD){best=[x,y];bestD=d;}
+      if(d>180) break;
+    }
+    if(!best) best=[pad,pad];
+    no.style.left=best[0]+'px';
+    no.style.top=best[1]+'px';
+    hint.textContent=lines[dodges%lines.length];
+    dodges++;
+    yes.style.setProperty('--s',Math.min(1+dodges*0.05,1.45));
+  }
+
+  no.addEventListener('pointerenter',function(e){dodge(e.clientX,e.clientY);});
+  no.addEventListener('pointerdown',function(e){e.preventDefault();dodge(e.clientX,e.clientY);});
+  no.addEventListener('click',function(e){e.preventDefault();dodge();});
+  no.addEventListener('focus',function(){dodge();});
+
+  document.addEventListener('pointermove',function(e){
+    if(!floating) return;
+    var r=no.getBoundingClientRect();
+    var d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));
+    if(d<110) dodge(e.clientX,e.clientY);
+  });
+
+  window.addEventListener('resize',function(){ if(floating) dodge(); });
+
+  yes.addEventListener('click',function(){
+    ask.hidden=true;
+    no.style.display='none';
+    showStep('when');
+    var icons=['💕','❤️','💗','💖','💘'];
+    for(var i=0;i<28;i++){
+      var s=document.createElement('span');
+      s.className='heart';
+      s.textContent=icons[i%icons.length];
+      s.style.left=(Math.random()*96)+'vw';
+      s.style.fontSize=(18+Math.random()*22)+'px';
+      s.style.animationDuration=(3.5+Math.random()*3.5)+'s';
+      s.style.animationDelay=(Math.random()*4)+'s';
+      hearts.appendChild(s);
+    }
+  });
+  /* ✏️ 편지 내용은 여기서 바꿔요 */
+  var LETTER={
+    to:'고은이 누나,',
+    paragraphs:[
+      '어느새 올해도 얼마 남지 않았네',
+      '올해를 돌아보면 참 많은 일들이 있었지만, 그중에서도 누나를 만나게 된 건 정말 손꼽히는 행복한 일이었던 것 같아',
+      '처음에는 이렇게 서로에게 소중한 사람이 될 줄 몰랐는데, 함께 시간을 보내면서 누나의 다정함과 배려심, 사소한 부분까지 신경 써주는 마음을 하나씩 알아가게 된 것 같아',
+      '항상 나를 생각해 주고, 함께하는 순간들을 소중하게 만들어 줘서 정말 고마워 때로는 내가 서툴고 부족한 모습도 보여줬을 텐데, 그런 모습까지 이해해 주고 사랑해 줘서 더 고마워',
+      '올해를 마무리하면서 생각해 보니 좋은 사람을 만나고, 그 사람과 함께 소중한 추억을 만들어 갈 수 있다는 게 얼마나 감사한 일인지 새삼 느끼게 돼',
+      '누나를 만난 건 올해 내가 했던 선택 중 가장 잘한 선택 중 하나였어',
+      '앞으로도 지금처럼 서로 아껴주고, 함께 웃을 수 있는 날들을 많이 만들어 가자',
+      '올해 내 곁에 있어 줘서 정말 고마워. 사랑해 ❤️'
+    ],
+    from:'누나의 남자친구 승현이가 ❤️'
+  };
+
+  var pick={day:null,time:null,food:null};
+  var steps={
+    when:document.getElementById('when'),
+    food:document.getElementById('food'),
+    letter:document.getElementById('letter')
+  };
+
+  function showStep(n){
+    for(var k in steps){ steps[k].hidden=(k!==n); }
+    var h=steps[n].querySelector('h2');
+    h.setAttribute('tabindex','-1');
+    h.focus();
+    document.getElementById('card').scrollTop=0;
+  }
+
+  function chips(container,items,key,after){
+    items.forEach(function(it){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='chip';
+      b.textContent=it;
+      b.setAttribute('aria-pressed','false');
+      b.addEventListener('click',function(){
+        pick[key]=it;
+        Array.prototype.forEach.call(container.children,function(c){
+          c.setAttribute('aria-pressed',c===b?'true':'false');
+        });
+        after();
+      });
+      container.appendChild(b);
+    });
+  }
+
+  var dayNames='일월화수목금토', today=new Date();
+  var t0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  var view=new Date(t0.getFullYear(),t0.getMonth(),1);
+  var calEl=document.getElementById('cal');
+
+  function updateNext(){ whenNext.disabled=!(pick.day&&pick.time); }
+
+  function renderCal(){
+    calEl.textContent='';
+    var head=document.createElement('div');
+    head.className='cal-head';
+    var prev=document.createElement('button');
+    prev.type='button';
+    prev.className='cal-nav';
+    prev.textContent='‹';
+    prev.setAttribute('aria-label','이전 달');
+    prev.disabled=(view.getFullYear()===t0.getFullYear()&&view.getMonth()===t0.getMonth());
+    prev.addEventListener('click',function(){
+      view=new Date(view.getFullYear(),view.getMonth()-1,1);
+      renderCal();
+    });
+    var next=document.createElement('button');
+    next.type='button';
+    next.className='cal-nav';
+    next.textContent='›';
+    next.setAttribute('aria-label','다음 달');
+    next.addEventListener('click',function(){
+      view=new Date(view.getFullYear(),view.getMonth()+1,1);
+      renderCal();
+    });
+    var title=document.createElement('strong');
+    title.textContent=view.getFullYear()+'년 '+(view.getMonth()+1)+'월';
+    head.appendChild(prev);
+    head.appendChild(title);
+    head.appendChild(next);
+    calEl.appendChild(head);
+
+    var grid=document.createElement('div');
+    grid.className='cal-grid';
+    for(var w=0;w<7;w++){
+      var h=document.createElement('div');
+      h.className='cal-dow';
+      h.textContent=dayNames.charAt(w);
+      grid.appendChild(h);
+    }
+    var first=view.getDay(), count=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+    for(var b=0;b<first;b++){ grid.appendChild(document.createElement('div')); }
+    for(var n=1;n<=count;n++){
+      (function(n){
+        var dt=new Date(view.getFullYear(),view.getMonth(),n);
+        var key=dt.getFullYear()+'-'+dt.getMonth()+'-'+n;
+        var btn=document.createElement('button');
+        btn.type='button';
+        btn.className='cal-day'+(dt.getTime()===t0.getTime()?' today':'');
+        btn.textContent=n;
+        btn.dataset.key=key;
+        btn.disabled=dt<t0;
+        btn.setAttribute('aria-pressed',key===selKey?'true':'false');
+        btn.addEventListener('click',function(){
+          selKey=key;
+          pick.day=(dt.getMonth()+1)+'월 '+n+'일 ('+dayNames.charAt(dt.getDay())+')';
+          Array.prototype.forEach.call(grid.querySelectorAll('.cal-day'),function(c){
+            c.setAttribute('aria-pressed',c.dataset.key===selKey?'true':'false');
+          });
+          updateNext();
+        });
+        grid.appendChild(btn);
+      })(n);
+    }
+    calEl.appendChild(grid);
+  }
+  var selKey=null;
+  renderCal();
+  var whenNext=document.getElementById('whenNext'), foodNext=document.getElementById('foodNext');
+
+  chips(document.getElementById('times'),['점심','저녁','밤'],'time',function(){whenNext.disabled=!(pick.day&&pick.time);});
+  var MENU={
+    '한식':'🥓 삼겹살,🥩 소갈비,🍲 김치찌개,🍚 비빔밥,🐔 닭갈비,🍜 칼국수,🌶️ 떡볶이,🐙 쭈꾸미,🍖 족발·보쌈',
+    '일식':'🍣 초밥,🍜 라멘,🍛 카레,🍱 돈카츠,🐟 회,🍢 오뎅바,🥘 스키야키,🍚 덮밥,🍤 텐동',
+    '양식':'🍝 파스타,🍕 피자,🥩 스테이크,🍔 수제버거,🥘 리조또,🥗 샐러드,🥞 브런치,🌮 타코,🍷 와인바',
+    '중식·아시안':'🥟 딤섬,🍜 마라탕,🌶️ 마라샹궈,🍖 양꼬치,🥡 짜장·짬뽕,🍤 탕수육,🍲 훠궈,🍜 쌀국수,🍛 팟타이',
+    '카페·야식':'🍰 케이크,🍧 빙수,🧇 와플,🍦 아이스크림,🥐 베이커리,☕ 카페,🍗 치킨,🍻 이자카야,🤔 누나 마음대로'
+  };
+  var tabs=document.getElementById('tabs'), foodsEl=document.getElementById('foods'), custom=document.getElementById('custom');
+  function press(list,on){ Array.prototype.forEach.call(list,function(c){ c.setAttribute('aria-pressed',c===on?'true':'false'); }); }
+  function make(cls,text){ var b=document.createElement('button'); b.type='button'; b.className=cls; b.textContent=text||''; b.setAttribute('aria-pressed','false'); return b; }
+  Object.keys(MENU).forEach(function(name,i){
+    var tab=make('chip',name), grid=document.createElement('div');
+    grid.className='foodgrid'; grid.hidden=i>0;
+    tab.setAttribute('aria-pressed',i===0?'true':'false');
+    tab.addEventListener('click',function(){
+      press(tabs.children,tab);
+      Array.prototype.forEach.call(foodsEl.children,function(g){ g.hidden=g!==grid; });
+    });
+    MENU[name].split(',').forEach(function(item){
+      var cut=item.indexOf(' '), b=make('tile'), icon=document.createElement('span');
+      icon.textContent=item.slice(0,cut);
+      b.appendChild(icon); b.appendChild(document.createTextNode(item.slice(cut+1)));
+      b.addEventListener('click',function(){
+        pick.food=item; custom.value=''; foodNext.disabled=false;
+        press(foodsEl.querySelectorAll('.tile'),b);
+      });
+      grid.appendChild(b);
+    });
+    tabs.appendChild(tab); foodsEl.appendChild(grid);
+  });
+  custom.addEventListener('input',function(){
+    pick.food=custom.value.trim()||null; foodNext.disabled=!pick.food;
+    press(foodsEl.querySelectorAll('.tile'),null);
+  });
+
+  whenNext.addEventListener('click',function(){ showStep('food'); });
+
+  foodNext.addEventListener('click',function(){
+    var plan=pick.day+' '+pick.time+' · '+pick.food;
+    document.getElementById('plan').textContent=plan;
+    var paper=document.getElementById('paper');
+    paper.textContent='';
+    var to=document.createElement('p');
+    to.className='to';
+    to.textContent=LETTER.to;
+    paper.appendChild(to);
+    LETTER.paragraphs.forEach(function(t){
+      var p=document.createElement('p');
+      p.textContent=t;
+      paper.appendChild(p);
+    });
+    var from=document.createElement('p');
+    from.className='from';
+    from.textContent='— '+LETTER.from;
+    paper.appendChild(from);
+    hearts.style.display='none';
+    showStep('letter');
+  });
+
+  var copyBtn=document.getElementById('copyPlan');
+  copyBtn.addEventListener('click',function(){
+    var text='데이트 약속: '+document.getElementById('plan').textContent;
+    try{
+      navigator.clipboard.writeText(text).then(function(){
+        copyBtn.textContent='복사했어요 ✓';
+      },function(){
+        copyBtn.textContent='위 약속을 캡처해서 보내줘 📸';
+      });
+    }catch(e){
+      copyBtn.textContent='위 약속을 캡처해서 보내줘 📸';
+    }
+  });
+})();
+</script>
+</body>
+</html>
